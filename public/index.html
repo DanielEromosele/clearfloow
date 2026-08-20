@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClearFlow Verification Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-white min-h-screen flex flex-col items-center p-6">
+
+    <header class="w-full max-w-md flex justify-between items-center py-4 border-b border-slate-800">
+        <h1 class="text-xl font-bold text-cyan-400">ClearFlow 🛡️</h1>
+        <span class="text-xs bg-slate-800 text-emerald-400 px-2 py-1 rounded">Verifier Portal</span>
+    </header>
+
+    <main class="w-full max-w-md bg-slate-800/50 border border-slate-700 rounded-xl p-6 mt-6 shadow-xl">
+        <h2 class="text-lg font-semibold mb-4 text-slate-200">Scan & Verify Document</h2>
+
+        <form id="verifyForm" class="space-y-4">
+            <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Verifier ID</label>
+                <input type="text" id="verifierId" value="inspector_042" readonly 
+                    class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-slate-300">
+            </div>
+
+            <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Document Payload / Token</label>
+                <input type="text" id="payload" value="sample_degree_payload_2026" required
+                    class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-cyan-300">
+            </div>
+
+            <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Edge Vision Score (%)</label>
+                <input type="number" id="visionScore" value="95" min="0" max="100" 
+                    class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-slate-300">
+            </div>
+
+            <button type="submit" 
+                class="w-full bg-cyan-500 hover:bg-cyan-600 font-semibold text-slate-950 py-2.5 rounded-lg transition-all">
+                Run 2-Step Verification
+            </button>
+        </form>
+
+        <div id="resultCard" class="hidden mt-6 p-4 rounded-lg border bg-slate-900 border-emerald-500/30">
+            <div class="flex items-center justify-between mb-2">
+                <span id="statusBadge" class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">VERIFIED</span>
+                <span id="scoreText" class="text-sm font-semibold text-slate-300">Score: 96%</span>
+            </div>
+            <div class="text-xs text-slate-400 space-y-1">
+                <p><strong>Doc Type:</strong> <span id="docType">Academic Certificate</span></p>
+                <p><strong>Issue Date:</strong> <span id="issueDate">August 2026</span></p>
+                <p><strong>Personal Data:</strong> <span class="text-emerald-400 font-mono">[PROTECTED / ZERO-KNOWLEDGE]</span></p>
+                <p class="truncate text-[10px] text-slate-500 mt-2 font-mono"><strong>Audit Log Hash:</strong> <span id="auditHash">...</span></p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.getElementById('verifyForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const verifierId = document.getElementById('verifierId').value;
+            const payload = document.getElementById('payload').value;
+            const visionScore = parseFloat(document.getElementById('visionScore').value);
+
+            try {
+                const response = await fetch('/api/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        document_payload: payload,
+                        visual_layout_score: visionScore,
+                        verifier_id: verifierId
+                    })
+                });
+                const data = await response.json();
+
+                document.getElementById('resultCard').classList.remove('hidden');
+                document.getElementById('statusBadge').innerText = data.status;
+                document.getElementById('scoreText').innerText = `Score: ${data.composite_confidence_score}%`;
+                document.getElementById('docType').innerText = data.doc_type;
+                document.getElementById('issueDate').innerText = data.issue_date;
+                document.getElementById('auditHash').innerText = data.audit_hash;
+            } catch (err) {
+                alert("API connection failed.");
+            }
+        });
+    </script>
+</body>
+</html>
